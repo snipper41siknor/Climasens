@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>ClimaSens — Monitoraggio ambientale</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#0b1220; --panel:#121b2e; --panel2:#182338; --line:#24324d;
+  --text:#e8eefc; --muted:#93a4c3; --accent:#3b82f6; --accent2:#22d3ee;
+  --ok:#22c55e; --warn:#f59e0b; --danger:#ef4444; --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent2)}
+button,input,select,textarea{font:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:16px 16px 80px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0 14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;letter-spacing:.3px}
+.logo .mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));display:grid;place-items:center;color:#04121f;font-weight:900}
+.spacer{flex:1}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}
+.dot.ok{background:var(--ok)} .dot.warn{background:var(--warn)} .dot.danger{background:var(--danger)}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 14px;border-radius:12px;cursor:pointer;font-weight:600}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:transparent}
+.btn.danger{background:var(--danger);border-color:var(--danger);color:#fff}
+.btn.small{padding:6px 10px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+nav{display:flex;gap:6px;overflow:auto;padding:4px 0 14px;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav button{white-space:nowrap;border:1px solid var(--line);background:var(--panel);color:var(--muted);padding:8px 14px;border-radius:999px;cursor:pointer;font-weight:600}
+nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.grid{display:grid;gap:14px}
+.cards{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.card h3{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.6px}
+.value{font-size:34px;font-weight:800;line-height:1.1}
+.unit{font-size:15px;color:var(--muted);font-weight:600;margin-left:4px}
+.sub{color:var(--muted);font-size:13px;margin-top:6px}
+.card.disabled{opacity:.55}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+.badge.ok{background:rgba(34,197,94,.15);color:var(--ok)}
+.badge.warn{background:rgba(245,158,11,.15);color:var(--warn)}
+.badge.danger{background:rgba(239,68,68,.15);color:var(--danger)}
+.banner{border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;border:1px solid var(--line);background:var(--panel);display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.banner.ok{border-color:rgba(34,197,94,.4)}
+.banner.warn{border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.08)}
+.banner.danger{border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.10)}
+.banner .title{font-weight:800}
+.section{display:none}
+.section.active{display:block}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.panel h2{margin:0 0 12px;font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.field label{font-size:13px;color:var(--muted);font-weight:600}
+.field input,.field select,.field textarea{background:var(--panel2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 12px}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:640px){.two{grid-template-columns:1fr}}
+canvas.chart{width:100%;height:180px;background:var(--panel2);border-radius:12px;border:1px solid var(--line)}
+.log{background:#0a101d;border:1px solid var(--line);border-radius:12px;padding:10px;max-height:220px;overflow:auto;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:#b7c6e4}
+.log div{padding:2px 0;border-bottom:1px dashed #1c2a44}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+.footer{margin-top:24px;color:var(--muted);font-size:12px;text-align:center}
+.switch{display:flex;align-items:center;gap:10px}
+.switch input{width:18px;height:18px}
+.kbd{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:12px}
+.alert-item{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px;background:var(--panel2)}
+.alert-item .icon{font-size:20px}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0a101d;border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.4);z-index:50;display:none;max-width:90vw}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo"><div class="mark">CS</div>ClimaSens</div>
+    <span class="pill"><span class="dot" id="connDot"></span><span id="connText">Non connesso</span></span>
+    <div class="spacer"></div>
+    <button class="btn primary" id="btnConnect">Connetti box</button>
+    <button class="btn" id="btnDemo">Modalità demo</button>
+  </header>
+
+  <nav id="nav">
+    <button data-tab="dashboard" class="active">Dashboard</button>
+    <button data-tab="charts">Grafici</button>
+    <button data-tab="alarms">Allarmi</button>
+    <button data-tab="weather">Meteo</button>
+    <button data-tab="settings">Impostazioni</button>
+    <button data-tab="help">Guida</button>
+  </nav>
+
+  <div id="alarmBanner" class="banner ok">
+    <span class="dot ok" id="bannerDot"></span>
+    <div>
+      <div class="title" id="bannerTitle">Sistema normale</div>
+      <div class="small muted" id="bannerSub">Nessuna anomalia rilevata.</div>
+    </div>
+    <div class="spacer"></div>
+    <button class="btn small" id="btnSilence">Silenzia</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <section class="section active" id="tab-dashboard">
+    <div class="grid cards">
+      <div class="card" id="cardTemp">
+        <h3>Temperatura</h3>
+        <div class="value"><span id="vTemp">—</span><span class="unit">°C</span></div>
+        <div class="sub" id="sTemp">In attesa di dati</div>
+      </div>
+      <div class="card" id="cardPress">
+        <h3>Pressione</h3>
+        <div class="value"><span id="vPress">—</span><span class="unit">hPa</span></div>
+        <div class="sub" id="sPress">In attesa di dati</div>
+      </div>
+      <div class="card" id="cardAcc">
+        <h3>Accelerazione</h3>
+        <div class="value"><span id="vAcc">—</span><span class="unit">g</span></div>
+        <div class="sub" id="sAcc">X — · Y — · Z —</div>
+      </div>
+      <div class="card disabled" id="cardHum">
+        <h3>Umidità <span class="badge warn">non disp.</span></h3>
+        <div class="value"><span id="vHum">—</span><span class="unit">%</span></div>
+        <div class="sub">SHT4X esterno non ancora integrato nel firmware.</div>
+      </div>
+      <div class="card disabled" id="cardGas">
+        <h3>Gas <span class="badge warn">non disp.</span></h3>
+        <div class="value"><span id="vGas">—</span><span class="unit">ppm</span></div>
+        <div class="sub">Sensore MQ-5 non presente: funzione futura.</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:14px">
+      <h2>Dispositivo</h2>
+      <div class="two">
+        <div>
+          <table>
+            <tr><th>Nome</th><td id="dName">—</td></tr>
+            <tr><th>Firmware</th><td id="dFw">—</td></tr>
+            <tr><th>Modalità</th><td id="dMode">—</td></tr>
+            <tr><th>Stato stream</th><td id="dStream">—</td></tr>
+          </table>
+        </div>
+        <div>
+          <div class="row">
+            <button class="btn primary" id="btnStart">Avvia streaming</button>
+            <button class="btn" id="btnStop">Stop</button>
+            <button class="btn ghost" id="btnDisconnect">Disconnetti</button>
+          </div>
+          <p class="small muted" style="margin-top:12px">
+            Con il firmware <strong>FP-SNS-DATALOG2</strong> lo streaming BLE richiede in genere una microSD inserita.
+            Se non parte, controlla la scheda SD e la versione del firmware (v3.x).
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Log connessione</h2>
+      <div class="log" id="connLog"></div>
+    </div>
+  </section>
+
+  <!-- CHARTS -->
+  <section class="section" id="tab-charts">
+    <div class="panel">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Grafici live</h2>
+        <button class="btn small" id="btnCsv">Esporta CSV</button>
+      </div>
+      <p class="small muted">Ultimi campioni in memoria. Lo storico persistente è previsto come sviluppo futuro.</p>
+      <div class="field"><label>Temperatura (°C)</label><canvas class="chart" id="chTemp"></canvas></div>
+      <div class="field"><label>Pressione (hPa)</label><canvas class="chart" id="chPress"></canvas></div>
+      <div class="field"><label>Accelerazione — modulo (g)</label><canvas class="chart" id="chAcc"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ALARMS -->
+  <section class="section" id="tab-alarms">
+    <div class="panel">
+      <h2>Allarmi attivi</h2>
+      <div id="activeAlarms"><p class="muted">Nessun allarme attivo.</p></div>
+    </div>
+    <div class="panel">
+      <div class="row" style="justify-content:space-between">
+        <h2 style="margin:0">Registro eventi</h2>
+        <button class="btn small ghost" id="btnClearLog">Svuota</button>
+      </div>
+      <div id="alarmLog"><p class="muted">Nessun evento.</p></div>
+    </div>
+    <div class="panel">
+      <h2>Soglie attuali</h2>
+      <table id="thresholdTable"></table>
+      <p class="small muted">Le soglie si modificano nella scheda <strong>Impostazioni</strong>. Gas e umidità sono disabilitati finché i sensori non sono disponibili.</p>
+    </div>
+  </section>
+
+  <!-- WEATHER -->
+  <section class="section" id="tab-weather">
+    <div class="panel">
+      <h2>Tendenza meteo locale</h2>
+      <div class="grid cards">
+        <div class="card"><h3>Pressione attuale</h3><div class="value"><span id="wPress">—</span><span class="unit">hPa</span></div></div>
+        <div class="card"><h3>Variazione 3 ore</h3><div class="value"><span id="wDelta">—</span><span class="unit">hPa</span></div></div>
+        <div class="card"><h3>Tendenza</h3><div class="value" style="font-size:24px" id="wTrend">—</div></div>
+      </div>
+      <div class="banner warn" style="margin-top:14px">
+        <div>
+          <div class="title">Possibilità temporali: <span id="wStorm">—</span></div>
+          <div class="small muted">Stima indicativa basata sul calo di pressione. Non è una previsione meteorologica certificata.</div>
+        </div>
+      </div>
+      <p class="small muted">Verifica sempre con fonti affidabili:
+        <a href="https://www.meteo.it" target="_blank" rel="noopener">Meteo.it</a>,
+        <a href="https://www.meteoam.it" target="_blank" rel="noopener">Aeronautica Militare</a>,
+        <a href="https://protezionecivile.gov.it" target="_blank" rel="noopener">Protezione Civile</a>.
+      </p>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="section" id="tab-settings">
+    <div class="panel">
+      <h2>Soglie di allarme</h2>
+      <div class="field">
+        <label>Preset zona</label>
+        <select id="preset">
+          <option value="mediterraneo">Mediterraneo (Italia)</option>
+          <option value="tropicale">Tropicale</option>
+          <option value="continentale">Continentale</option>
+          <option value="custom">Personalizzato</option>
+        </select>
+      </div>
+      <div class="two">
+        <div class="field"><label>Temperatura massima (°C)</label><input type="number" id="thTemp" step="0.5"></div>
+        <div class="field"><label>Sbalzo termico (°C/min)</label><input type="number" id="thRate" step="0.5"></div>
+        <div class="field"><label>Soglia accelerazione (g)</label><input type="number" id="thAcc" step="0.05"></div>
+        <div class="field"><label>Finestra vibrazione sostenuta (s)</label><input type="number" id="thAccDur" step="0.5"></div>
+        <div class="field"><label>Calo pressione 3h (hPa)</label><input type="number" id="thPress" step="0.5"></div>
+        <div class="field"><label>Intervallo campionamento demo (ms)</label><input type="number" id="demoInterval" step="100"></div>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="btnSave">Salva impostazioni</button>
+        <button class="btn ghost" id="btnReset">Ripristina default</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Notifiche e allarme sonoro</h2>
+      <div class="switch"><input type="checkbox" id="optSound"><label for="optSound">Allarme sonoro sul telefono</label></div>
+      <div class="switch"><input type="checkbox" id="optVibrate"><label for="optVibrate">Vibrazione</label></div>
+      <div class="switch"><input type="checkbox" id="optNotify"><label for="optNotify">Notifiche browser (app aperta)</label></div>
+      <div class="row" style="margin:10px 0"><button class="btn small" id="btnPerm">Concedi permesso notifiche</button></div>
+      <div class="field"><label>Topic ntfy per notifiche remote (es. climasens-abc123)</label><input type="text" id="ntfyTopic" placeholder="climasens-..."></div>
+      <div class="field"><label>Webhook generico (opzionale, JSON POST)</label><input type="text" id="webhook" placeholder="https://..."></div>
+      <p class="small muted">Le notifiche remote dal browser funzionano solo se l'app è aperta e connessa alla box.
+      Per allarmi quando sei lontano da casa usa il <strong>gateway Python</strong> incluso (vedi Guida).</p>
+    </div>
+
+    <div class="panel">
+      <h2>Nota sicurezza</h2>
+      <p class="small muted">ClimaSens è un prototipo sperimentale. Non sostituisce rilevatori certificati di fumo, gas o antisismica.
+      In emergenza reale chiama subito i soccorsi (112).</p>
+    </div>
+  </section>
+
+  <!-- HELP -->
+  <section class="section" id="tab-help">
+    <div class="panel">
+      <h2>Come collegare la SensorTile.box PRO</h2>
+      <ol class="small">
+        <li>Carica il firmware <strong>FP-SNS-DATALOG2 v3.x</strong> (quello che hai già). Inserisci una microSD.</li>
+        <li>Apri l'app in <strong>Chrome o Edge</strong> (Android o desktop). Su iPhone Safari il Web Bluetooth non è supportato: usa un browser come Bluefy o attendi la versione nativa.</li>
+        <li>Premi <strong>Connetti box</strong>, scegli il dispositivo nell'elenco BLE.</li>
+        <li>Premi <strong>Avvia streaming</strong>: l'app configura temperatura, pressione e accelerometro e avvia il log BLE.</li>
+        <li>Controlla i valori nella Dashboard e imposta le soglie.</li>
+      </ol>
+      <p class="small muted">Se lo streaming non parte: verifica microSD, versione firmware, e che l'app ST BLE Sensor non sia già connessa alla box (il BLE accetta un solo central).</p>
+    </div>
+    <div class="panel">
+      <h2>Notifiche quando sei fuori casa</h2>
+      <p class="small">Il Bluetooth ha raggio limitato. Per ricevere allarmi ovunque, lascia acceso un piccolo computer (es. Raspberry Pi) vicino alla box ed esegui il gateway incluso:</p>
+      <div class="log">pip install bleak requests<br>python gateway.py --name STBOX --ntfy climasens-abc123</div>
+      <p class="small muted">Il gateway legge la box via BLE e invia notifiche push tramite ntfy.sh (gratis) o Telegram. Installa l'app ntfy sul telefono e iscriviti allo stesso topic.</p>
+    </div>
+    <div class="panel">
+      <h2>Limiti attuali</h2>
+      <ul class="small muted">
+        <li>Umidità: SHT4X non ancora letto dal firmware → card disabilitata.</li>
+        <li>Gas: MQ-5 non presente → card disabilitata.</li>
+        <li>Buzzer/LED della box: non controllabili con firmware stock DATALOG2 → allarme sonoro solo sul telefono.</li>
+        <li>Storico persistente: solo grafici live + export CSV.</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="footer">ClimaSens · prototipo sperimentale · SensorTile.box PRO (STEVAL-MKBOXPRO) · v2.5 <span id="runState">· script non avviato</span></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* Diagnostica: mostra in pagina gli errori JavaScript (utile su Bluefy/iOS, dove non c'è la console). Tocca il riquadro per chiuderlo. */
+(function(){
+  function show(msg){
+    var b=document.getElementById('jsErr');
+    if(!b){ b=document.createElement('div'); b.id='jsErr';
+      b.style.cssText='position:fixed;left:8px;right:8px;top:8px;z-index:9999;background:#7f1d1d;color:#fff;padding:10px 12px;border-radius:10px;font:12px/1.4 system-ui,sans-serif;white-space:pre-wrap;max-height:40vh;overflow:auto';
+      b.title='Tocca per chiudere'; b.onclick=function(){ b.remove(); };
+      document.body.appendChild(b); }
+    b.textContent+=(b.textContent?'\n':'')+msg;
+  }
+  window.addEventListener('error',function(e){ show('Errore JS: '+e.message+(e.lineno?' (riga '+e.lineno+')':'')); });
+  window.addEventListener('unhandledrejection',function(e){ var r=e.reason; show('Errore async: '+((r&&r.message)||r)); });
+  window.csDiag=show;
+})();
+</script>
+<script>
+'use strict';
+try{
+/* ================= ClimaSens app ================= */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const now = () => Date.now();
+const fmt = (n, d=1) => (n==null || !isFinite(n)) ? '—' : n.toFixed(d);
+
+const DEFAULTS = {
+  preset:'mediterraneo', thTemp:45, thRate:5, thAcc:0.2, thAccDur:2, thPress:6,
+  demoInterval:100, sound:true, vibrate:true, notify:false, ntfy:'', webhook:''
+};
+const PRESETS = {
+  mediterraneo:{thTemp:45,thRate:5,thAcc:0.2,thAccDur:2,thPress:6},
+  tropicale:{thTemp:42,thRate:4,thAcc:0.2,thAccDur:2,thPress:5},
+  continentale:{thTemp:40,thRate:4,thAcc:0.15,thAccDur:2,thPress:6}
+};
+let cfg = loadCfg();
+function loadCfg(){ try{ return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('climasens.cfg')||'{}')); }catch(e){ return {...DEFAULTS}; } }
+function saveCfg(){ localStorage.setItem('climasens.cfg', JSON.stringify(cfg)); }
+
+const state = {
+  mode:'idle', // idle | demo | ble
+  connected:false, streaming:false, deviceName:'—', fw:'—',
+  latest:{temp:null, press:null, acc:null, ax:null, ay:null, az:null, hum:null, gas:null, t:null},
+  hist:{temp:[], press:[], acc:[]},
+  alarms:new Map(), alarmLog:[], silenced:false,
+  sensorMap:{}, demoScenario:'normal', lastNotify:0
+};
+const MAXH = 900;
+
+/* ---------- UI helpers ---------- */
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.style.display='block'; clearTimeout(t._h); t._h=setTimeout(()=>t.style.display='none',3000); }
+function log(msg){ const el=$('#connLog'); const d=document.createElement('div'); d.textContent=`[${new Date().toLocaleTimeString()}] ${msg}`; el.prepend(d); while(el.children.length>200) el.lastChild.remove(); }
+function setConn(text, cls){ $('#connText').textContent=text; $('#connDot').className='dot '+(cls||''); }
+function pushHist(arr, t, v){ arr.push({t,v}); if(arr.length>MAXH) arr.shift(); }
+
+/* ---------- Tabs ---------- */
+$('#nav').addEventListener('click', e=>{ const b=e.target.closest('button'); if(!b) return;
+  $$('#nav button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+  $$('.section').forEach(s=>s.classList.remove('active')); $('#tab-'+b.dataset.tab).classList.add('active');
+  if(b.dataset.tab==='charts') drawCharts();
+});
+
+/* ---------- Settings UI ---------- */
+function fillSettings(){
+  $('#preset').value=cfg.preset; $('#thTemp').value=cfg.thTemp; $('#thRate').value=cfg.thRate;
+  $('#thAcc').value=cfg.thAcc; $('#thAccDur').value=cfg.thAccDur; $('#thPress').value=cfg.thPress;
+  $('#demoInterval').value=cfg.demoInterval; $('#optSound').checked=cfg.sound; $('#optVibrate').checked=cfg.vibrate;
+  $('#optNotify').checked=cfg.notify; $('#ntfyTopic').value=cfg.ntfy; $('#webhook').value=cfg.webhook;
+  renderThresholdTable();
+}
+function readSettings(){
+  cfg.preset=$('#preset').value; cfg.thTemp=+$('#thTemp').value; cfg.thRate=+$('#thRate').value;
+  cfg.thAcc=+$('#thAcc').value; cfg.thAccDur=+$('#thAccDur').value; cfg.thPress=+$('#thPress').value;
+  cfg.demoInterval=Math.max(50,+$('#demoInterval').value||100);
+  cfg.sound=$('#optSound').checked; cfg.vibrate=$('#optVibrate').checked; cfg.notify=$('#optNotify').checked;
+  cfg.ntfy=$('#ntfyTopic').value.trim(); cfg.webhook=$('#webhook').value.trim(); saveCfg(); renderThresholdTable();
+}
+$('#preset').addEventListener('change', ()=>{ const p=PRESETS[$('#preset').value]; if(p){ Object.assign(cfg,p); fillSettings(); saveCfg(); }});
+$('#btnSave').onclick=()=>{ readSettings(); toast('Impostazioni salvate'); };
+$('#btnReset').onclick=()=>{ cfg={...DEFAULTS}; saveCfg(); fillSettings(); toast('Default ripristinati'); };
+$('#btnPerm').onclick=async()=>{ if(!('Notification' in window)){ toast('Notifiche non supportate'); return; } const p=await Notification.requestPermission(); toast('Permesso: '+p); if(p==='granted'){ cfg.notify=true; $('#optNotify').checked=true; saveCfg(); } };
+function renderThresholdTable(){
+  const rows=[['Temperatura max',cfg.thTemp+' °C'],['Sbalzo termico',cfg.thRate+' °C/min'],['Vibrazione sostenuta',cfg.thAcc+' g per '+cfg.thAccDur+' s (≥20% dei campioni)'],['Calo pressione 3h',cfg.thPress+' hPa'],['Gas','disabilitato'],['Umidità','disabilitata']];
+  $('#thresholdTable').innerHTML=rows.map(r=>`<tr><th>${r[0]}</th><td>${r[1]}</td></tr>`).join('');
+}
+
+/* ---------- Audio / notifications ---------- */
+let audioCtx=null, sirenTimer=null;
+function ensureAudio(){ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(audioCtx && audioCtx.state==='suspended') audioCtx.resume(); }
+function startSiren(){ if(!cfg.sound) return; ensureAudio(); if(!audioCtx||sirenTimer) return; let hi=false;
+  sirenTimer=setInterval(()=>{ if(!audioCtx) return; const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+    o.type='square'; o.frequency.value=hi?988:659; hi=!hi; g.gain.value=0.08; o.connect(g); g.connect(audioCtx.destination);
+    o.start(); g.gain.exponentialRampToValueAtTime(0.0001,audioCtx.currentTime+0.45); o.stop(audioCtx.currentTime+0.5);
+  },500);
+}
+function stopSiren(){ if(sirenTimer){ clearInterval(sirenTimer); sirenTimer=null; } }
+function vibrate(){ if(cfg.vibrate && navigator.vibrate) navigator.vibrate([300,150,300,150,600]); }
+function browserNotify(title, body){ if(cfg.notify && 'Notification' in window && Notification.permission==='granted'){ try{ new Notification(title,{body,icon:'icon-192.png'}); }catch(e){} } }
+async function remoteNotify(title, body, priority){
+  const tasks=[];
+  if(cfg.ntfy){ tasks.push(fetch('https://ntfy.sh/'+encodeURIComponent(cfg.ntfy),{method:'POST',headers:{'Title':title,'Priority':priority||'high','Tags':'rotating_light'},body}).catch(e=>log('ntfy: '+e.message))); }
+  if(cfg.webhook){ tasks.push(fetch(cfg.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title,body,priority,ts:now(),device:state.deviceName})}).catch(e=>log('webhook: '+e.message))); }
+  await Promise.all(tasks);
+}
+
+/* ---------- Alarm engine ---------- */
+const ALARM_META={
+  incendio:{icon:'🔥',label:'Incendio / surriscaldamento'},
+  terremoto:{icon:'🌍',label:'Terremoto / vibrazione anomala'},
+  temporale:{icon:'⛈️',label:'Possibile temporale'}
+};
+function raiseAlarm(type, severity, detail){
+  const existing=state.alarms.get(type);
+  if(existing && existing.severity===severity) return;
+  const a={type,severity,detail,t:now()}; state.alarms.set(type,a);
+  state.alarmLog.unshift({...a,event:'INIZIO'}); if(state.alarmLog.length>200) state.alarmLog.pop();
+  log(`ALLARME ${type} (${severity}): ${detail}`);
+  if(!state.silenced){ startSiren(); vibrate(); }
+  browserNotify('ClimaSens: '+ALARM_META[type].label, detail);
+  if(now()-state.lastNotify>30000){ state.lastNotify=now(); remoteNotify('ClimaSens: '+ALARM_META[type].label, detail, severity==='danger'?'urgent':'high'); }
+  renderAlarms();
+}
+function clearAlarm(type){ if(!state.alarms.has(type)) return; state.alarms.delete(type);
+  state.alarmLog.unshift({type,severity:'ok',detail:'Rientrato',t:now(),event:'FINE'}); log(`Rientrato: ${type}`); renderAlarms(); }
+function evalAlarms(){
+  const L=state.latest, t=now();
+  // Temperature
+  if(L.temp!=null){
+    if(L.temp>=cfg.thTemp) raiseAlarm('incendio','danger',`Temperatura ${fmt(L.temp)} °C ≥ ${cfg.thTemp} °C`);
+    else {
+      const past=[...state.hist.temp].reverse().find(p=>t-p.t>=60000);
+      if(past){ const rate=(L.temp-past.v); if(rate>=cfg.thRate) raiseAlarm('incendio','danger',`Sbalzo +${fmt(rate)} °C/min`); else clearAlarm('incendio'); }
+      else clearAlarm('incendio');
+    }
+  }
+  // Vibrazione sostenuta (terremoto): nella finestra di thAccDur secondi almeno il 20% dei campioni
+  // deve superare thAcc g di scarto da 1 g. Un urto singolo non basta; una scossa oscillatoria sì.
+  if(L.acc!=null){
+    const dev=Math.abs(L.acc-1);
+    const win=state._accWin||(state._accWin=[]);
+    win.push({t,hit:dev>=cfg.thAcc});
+    const winMs=cfg.thAccDur*1000;
+    while(win.length && t-win[0].t>winMs) win.shift();
+    const span=win.length>1 ? win[win.length-1].t-win[0].t : 0;
+    const frac=win.length ? win.filter(s=>s.hit).length/win.length : 0;
+    if(span>=winMs*0.8 && frac>=0.2) raiseAlarm('terremoto','danger',`Vibrazione sostenuta: ${Math.round(frac*100)}% dei campioni oltre ${fmt(cfg.thAcc,2)} g in ${cfg.thAccDur} s`);
+    else if(frac<0.05) clearAlarm('terremoto');
+  }
+  // Pressure drop over up to 3h
+  if(L.press!=null && state.hist.press.length>10){
+    const target=t-3*3600*1000; let ref=state.hist.press[0];
+    for(const p of state.hist.press){ if(p.t<=target) ref=p; else break; }
+    const spanH=Math.max((t-ref.t)/3600000, 1/3600);
+    const drop=(ref.v-L.press); const drop3=drop/spanH*3;
+    const minSpan=state.mode==='demo' ? 1/3600 : 0.16;
+    if(spanH>=minSpan && drop3>=cfg.thPress) raiseAlarm('temporale','warn',`Calo ${fmt(drop3)} hPa/3h`); else clearAlarm('temporale');
+  }
+  updateBanner();
+}
+function updateBanner(){
+  const list=[...state.alarms.values()];
+  const danger=list.some(a=>a.severity==='danger');
+  const cls=list.length?(danger?'danger':'warn'):'ok';
+  $('#alarmBanner').className='banner '+cls; $('#bannerDot').className='dot '+cls;
+  if(!list.length){ $('#bannerTitle').textContent='Sistema normale'; $('#bannerSub').textContent='Nessuna anomalia rilevata.'; if(!state.silenced) stopSiren(); }
+  else { $('#bannerTitle').textContent= danger?'ALLARME':'Attenzione'; $('#bannerSub').textContent=list.map(a=>ALARM_META[a.type].label).join(' · '); }
+  if(!list.length) state.silenced=false;
+}
+function renderAlarms(){
+  const act=$('#activeAlarms'); const list=[...state.alarms.values()];
+  act.innerHTML=list.length? list.map(a=>`<div class="alert-item"><div class="icon">${ALARM_META[a.type].icon}</div><div><strong>${ALARM_META[a.type].label}</strong><div class="small muted">${a.detail}</div><span class="badge ${a.severity}">${a.severity==='danger'?'ALLARME':'ATTENZIONE'}</span></div></div>`).join('') : '<p class="muted">Nessun allarme attivo.</p>';
+  const lg=$('#alarmLog');
+  lg.innerHTML=state.alarmLog.length? '<table><tr><th>Ora</th><th>Tipo</th><th>Evento</th><th>Dettaglio</th></tr>'+state.alarmLog.map(e=>`<tr><td>${new Date(e.t).toLocaleTimeString()}</td><td>${ALARM_META[e.type]?.icon||''} ${e.type}</td><td>${e.event}</td><td class="muted">${e.detail}</td></tr>`).join('')+'</table>' : '<p class="muted">Nessun evento.</p>';
+  updateBanner();
+}
+$('#btnSilence').onclick=()=>{ state.silenced=true; stopSiren(); toast('Allarme silenziato'); };
+$('#btnClearLog').onclick=()=>{ state.alarmLog=[]; renderAlarms(); };
+
+/* ---------- Data ingestion ---------- */
+function ingest(sample){
+  const t=sample.t||now();
+  Object.assign(state.latest, sample, {t});
+  if(sample.temp!=null) pushHist(state.hist.temp,t,sample.temp);
+  if(sample.press!=null) pushHist(state.hist.press,t,sample.press);
+  if(sample.acc!=null) pushHist(state.hist.acc,t,sample.acc);
+  updateCards(); evalAlarms();
+}
+function updateCards(){
+  const L=state.latest;
+  $('#vTemp').textContent=fmt(L.temp); $('#vPress').textContent=fmt(L.press,1);
+  $('#vAcc').textContent=fmt(L.acc,2); $('#sAcc').textContent=`X ${fmt(L.ax,2)} · Y ${fmt(L.ay,2)} · Z ${fmt(L.az,2)}`;
+  $('#sTemp').textContent=L.temp!=null?`Soglia ${cfg.thTemp} °C`:'In attesa di dati';
+  $('#sPress').textContent=L.press!=null?`Soglia calo ${cfg.thPress} hPa/3h`:'In attesa di dati';
+  $('#dName').textContent=state.deviceName; $('#dFw').textContent=state.fw;
+  $('#dMode').textContent=state.mode==='ble'?'BLE DATALOG2':state.mode==='demo'?'Demo':'—';
+  $('#dStream').textContent=state.streaming?'Attivo':'Fermo';
+  updateWeather();
+}
+function updateWeather(){
+  const L=state.latest; $('#wPress').textContent=fmt(L.press,1);
+  const h=state.hist.press;
+  if(h.length>10){ const t=now(); const target=t-3*3600000; let ref=h[0]; for(const p of h){ if(p.t<=target) ref=p; else break; }
+    const spanH=Math.max((t-ref.t)/3600000,1/60); const delta=L.press-ref.v; const delta3=delta/spanH*3;
+    $('#wDelta').textContent=fmt(delta3,1);
+    let trend='Stabile'; if(delta3<=-3) trend='In peggioramento'; else if(delta3>=3) trend='In miglioramento'; else if(delta3<0) trend='Lieve calo'; else if(delta3>0) trend='Lieve aumento';
+    $('#wTrend').textContent=trend;
+    $('#wStorm').textContent=delta3<=-cfg.thPress?'ALTA':delta3<=-cfg.thPress/2?'MEDIA':'BASSA';
+  } else { $('#wDelta').textContent='—'; $('#wTrend').textContent='—'; $('#wStorm').textContent='—'; }
+}
+
+/* ---------- Charts ---------- */
+function drawChart(canvas, data, color, minPad){
+  const dpr=window.devicePixelRatio||1; const w=canvas.clientWidth, h=canvas.clientHeight;
+  canvas.width=w*dpr; canvas.height=h*dpr; const ctx=canvas.getContext('2d'); ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,w,h);
+  if(data.length<2){ ctx.fillStyle='#93a4c3'; ctx.font='13px system-ui'; ctx.fillText('In attesa di dati…',12,24); return; }
+  let min=Infinity,max=-Infinity; for(const p of data){ if(p.v<min)min=p.v; if(p.v>max)max=p.v; }
+  if(max-min<1e-6){ min-=minPad||1; max+=minPad||1; } const pad=(max-min)*0.12; min-=pad; max+=pad;
+  const t0=data[0].t, t1=data[data.length-1].t, span=Math.max(t1-t0,1);
+  ctx.strokeStyle='#24324d'; ctx.lineWidth=1; ctx.beginPath();
+  for(let i=0;i<=3;i++){ const y=10+(h-20)*i/3; ctx.moveTo(8,y); ctx.lineTo(w-8,y); } ctx.stroke();
+  ctx.strokeStyle=color; ctx.lineWidth=2; ctx.beginPath();
+  data.forEach((p,i)=>{ const x=8+(w-16)*(p.t-t0)/span; const y=10+(h-20)*(1-(p.v-min)/(max-min)); i?ctx.lineTo(x,y):ctx.moveTo(x,y); });
+  ctx.stroke();
+  ctx.fillStyle='#93a4c3'; ctx.font='11px system-ui'; ctx.fillText(fmt(max,1),8,12); ctx.fillText(fmt(min,1),8,h-4);
+}
+function drawCharts(){ drawChart($('#chTemp'),state.hist.temp,'#f59e0b',2); drawChart($('#chPress'),state.hist.press,'#22d3ee',2); drawChart($('#chAcc'),state.hist.acc,'#a78bfa',0.1); }
+setInterval(()=>{ if($('#tab-charts').classList.contains('active')) drawCharts(); },1000);
+window.addEventListener('resize',drawCharts);
+
+$('#btnCsv').onclick=()=>{
+  const n=Math.max(state.hist.temp.length,state.hist.press.length,state.hist.acc.length);
+  let csv='timestamp,temp_C,press_hPa,acc_g\n';
+  for(let i=0;i<n;i++){ const a=state.hist.temp[i],b=state.hist.press[i],c=state.hist.acc[i]; const t=(a||b||c).t;
+    csv+=`${new Date(t).toISOString()},${a?a.v:''},${b?b.v:''},${c?c.v:''}\n`; }
+  const blob=new Blob([csv],{type:'text/csv'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='climasens.csv'; a.click(); URL.revokeObjectURL(a.href);
+};
+
+/* ---------- Demo ---------- */
+let demoTimer=null, demoT0=now();
+function startDemo(){ stopBLE(); state.mode='demo'; state.connected=true; state.streaming=true; state.deviceName='Demo ClimaSens'; state.fw='simulato';
+  setConn('Demo attiva','ok'); log('Modalità demo avviata'); demoT0=now();
+  if(demoTimer) clearInterval(demoTimer);
+  demoTimer=setInterval(()=>{ const t=(now()-demoT0)/1000; let temp=22+Math.sin(t/30)*1.5+(Math.random()-.5)*.3;
+    let press=1013+Math.sin(t/120)*3+(Math.random()-.5)*.2; let ax=(Math.random()-.5)*.02, ay=(Math.random()-.5)*.02, az=1+(Math.random()-.5)*.02;
+    if(state.demoScenario==='fire') temp=22+Math.min(40,(now()-state._scT)/1000*2);
+    if(state.demoScenario==='quake'){ const q=Math.sin(t*40)*0.35; ax+=q; ay+=q*.7; az+=Math.sin(t*33)*.3; }
+    if(state.demoScenario==='storm') press=1013-Math.min(12,(now()-state._scT)/1000*0.8);
+    const acc=Math.sqrt(ax*ax+ay*ay+az*az);
+    ingest({temp,press,acc,ax,ay,az});
+  },cfg.demoInterval);
+  updateCards();
+}
+function stopDemo(){ if(demoTimer){ clearInterval(demoTimer); demoTimer=null; } if(state.mode==='demo'){ state.mode='idle'; state.connected=false; state.streaming=false; setConn('Non connesso',''); updateCards(); } }
+$('#btnDemo').onclick=()=>{ ensureAudio(); if(state.mode==='demo'){ stopDemo(); toast('Demo fermata'); } else { startDemo(); toast('Demo avviata'); } };
+// scenario buttons injected in dashboard
+const scRow=document.createElement('div'); scRow.className='row'; scRow.style.marginTop='10px';
+scRow.innerHTML='<span class="small muted">Scenari demo:</span> <button class="btn small" data-sc="normal">Normale</button> <button class="btn small" data-sc="fire">Incendio</button> <button class="btn small" data-sc="quake">Terremoto</button> <button class="btn small" data-sc="storm">Temporale</button>';
+$('#tab-dashboard .panel').appendChild(scRow);
+scRow.addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b)return; state.demoScenario=b.dataset.sc; state._scT=now(); if(state.mode!=='demo') startDemo(); toast('Scenario: '+b.textContent); });
+
+/* ================= BLE DATALOG2 ================= */
+const UUID={
+  service:'00000000-0001-11e1-9ab4-0002a5d5c51b',
+  pnpl:'0000001b-0002-11e1-ac36-0002a5d5c51b',
+  raw:'00000023-0002-11e1-ac36-0002a5d5c51b'
+};
+let ble={device:null,server:null,pnpl:null,raw:null,decoder:null};
+class PnPLDecoder{
+  constructor(onMsg){ this.buf=[]; this.expected=null; this.onMsg=onMsg; }
+  push(bytes){ const b=new Uint8Array(bytes); if(!b.length)return; const h=b[0];
+    if(h===0x20||h===0x00||h===0x10){ this.buf=[]; this.expected=null; let start=1;
+      if(h===0x10&&b.length>=5){ this.expected=((b[1]<<24)|(b[2]<<16)|(b[3]<<8)|b[4])>>>0; start=5; }
+      else if(b.length>=3){ const a1=b.slice(1), a3=b.slice(3); const len=(b[1]<<8)|b[2];
+        if(a1.length&&(a1[0]===0x7b||a1[0]===0x5b)) start=1;
+        else if(a3.length&&(a3[0]===0x7b||a3[0]===0x5b)&&len>0&&len<100000){ this.expected=len; start=3; }
+        else if(len>0&&len<100000){ this.expected=len; start=3; }
+      }
+      for(let i=start;i<b.length;i++) this.buf.push(b[i]);
+      if(h===0x20) this.tryEmit();
+    } else if(h===0x40||h===0x80){ for(let i=1;i<b.length;i++) this.buf.push(b[i]); if(h===0x80) this.tryEmit(); }
+    else { for(let i=0;i<b.length;i++) this.buf.push(b[i]); this.tryEmit(); }
+    if(this.expected&&this.buf.length>=this.expected) this.tryEmit();
+  }
+  tryEmit(){ if(!this.buf.length)return; let arr=new Uint8Array(this.buf); let end=arr.length; while(end>0&&arr[end-1]===0)end--; arr=arr.slice(0,end);
+    let txt=new TextDecoder().decode(arr); const i=txt.search(/[{[]/); if(i>0)txt=txt.slice(i);
+    try{ const obj=JSON.parse(txt); this.buf=[]; this.expected=null; this.onMsg(obj,txt); }
+    catch(e){ if(this.expected&&this.buf.length>=this.expected){ this.buf=[]; this.expected=null; this.onMsg(null,txt); } }
+  }
+}
+function tpEncode(json){ const payload=new TextEncoder().encode(json); const MAX=20; const chunks=[];
+  if(payload.length<=MAX-3){ const b=new Uint8Array(3+payload.length); b[0]=0x20; b[1]=(payload.length>>8)&255; b[2]=payload.length&255; b.set(payload,3); chunks.push(b); return chunks; }
+  let off=0, first=true;
+  while(off<payload.length){ const isLast=payload.length-off<=MAX-1; const cap=first?MAX-3:MAX-1; const n=Math.min(cap,payload.length-off);
+    const b=new Uint8Array((first?3:1)+n); b[0]=first?0x00:(isLast?0x80:0x40);
+    if(first){ b[1]=(payload.length>>8)&255; b[2]=payload.length&255; b.set(payload.subarray(off,off+n),3); } else b.set(payload.subarray(off,off+n),1);
+    chunks.push(b); off+=n; first=false; }
+  return chunks;
+}
+async function sendPnPL(obj){ if(!ble.pnpl) throw new Error('PnPL non disponibile'); const json=JSON.stringify(obj);
+  log('→ '+json); for(const c of tpEncode(json)){ if(ble.pnpl.properties.writeWithoutResponse) await ble.pnpl.writeValueWithoutResponse(c); else await ble.pnpl.writeValue(c); await sleep(15); } }
+/* ---- Mappa sensori e risposte PnPL ----
+   Le risposte get_status per componente sono annidate con il nome del componente,
+   es. {"lps22df_press":{"odr":1,"st_ble_stream":{"id":3,"press":{"format":"float_t",...}}}} */
+function mapComponent(obj){
+  for(const c of Object.keys(obj)){
+    const d=obj[c]; if(!d||typeof d!=='object') continue;
+    if(c==='log_controller'){ if(d.sd_mounted!==undefined) state.sdMounted=!!d.sd_mounted; if(d.sd_failed===true) state.sdMounted=false; continue; }
+    const sb=d.st_ble_stream; if(!sb||sb.id==null) continue;
+    let type=null;
+    if(c==='stts22h_temp') type='temp';
+    else if(c==='lps22df_press') type='press';
+    else if(c==='lsm6dsv16x_acc'||c==='lis2du12_acc') type='acc';
+    if(!type) continue;
+    const s=sb[type]||{};
+    const format=s.format||(type==='acc'?'int16_t':'float_t');
+    // float_t (temperatura, pressione) sono già in unità fisiche: nessun multiply_factor.
+    // int16 (accelerometro) sono conteggi grezzi: serve il fattore g/LSB.
+    const factor=format==='float_t' ? 1 : (s.multiply_factor || (type==='acc'?0.000488:1));
+    state.sensorMap[sb.id]={type, format, factor, component:c};
+  }
+}
+function handlePnPL(obj, raw){
+  const txt=raw||JSON.stringify(obj);
+  if(!obj){ log('← (non JSON) '+txt.slice(0,120)); return; }
+  const sdMsg=txt.match(/(SD card[^"\\]*|Enable at least one sensor[^"\\]*)/i);
+  if(sdMsg){ log('Box: '+sdMsg[1]); toast('Box: '+sdMsg[1]); }
+  log('← '+txt.slice(0,200));
+  if(Array.isArray(obj.devices)){
+    for(const dev of obj.devices){ if(dev.fw_id!=null) state.fw='FW ID '+dev.fw_id; for(const comp of (dev.components||[])) mapComponent(comp); }
+  } else mapComponent(obj);
+  updateCards();
+}
+const unknownIds=new Set();
+function handleRaw(ev){
+  const v=ev.target.value; if(!v||v.byteLength<2) return;
+  const id=v.getUint8(0); const meta=state.sensorMap[id];
+  if(!meta){ if(!unknownIds.has(id)){ unknownIds.add(id); log(`Pacchetto dal sensore ID ${id} non mappato: ignorato`); } return; }
+  const t=now(); const out={t};
+  if(meta.type==='acc'){
+    const f=meta.factor; const isFloat=meta.format==='float_t';
+    const stride=isFloat?12:6; let best=null, bestDev=-1;
+    for(let o=1;o+stride<=v.byteLength;o+=stride){
+      const x=isFloat?v.getFloat32(o,true):v.getInt16(o,true)*f;
+      const y=isFloat?v.getFloat32(o+4,true):v.getInt16(o+2,true)*f;
+      const z=isFloat?v.getFloat32(o+8,true):v.getInt16(o+4,true)*f;
+      const mag=Math.sqrt(x*x+y*y+z*z); const dev=Math.abs(mag-1);
+      if(dev>bestDev){ bestDev=dev; best={x,y,z,mag}; }   // campione con deviazione massima: non attenua i picchi
+    }
+    if(best){ out.ax=best.x; out.ay=best.y; out.az=best.z; out.acc=best.mag; }
+  } else {
+    let sum=0, n=0;
+    if(meta.format==='float_t'){ for(let o=1;o+4<=v.byteLength;o+=4){ sum+=v.getFloat32(o,true); n++; } }
+    else { for(let o=1;o+2<=v.byteLength;o+=2){ sum+=v.getInt16(o,true)*meta.factor; n++; } }
+    if(n) out[meta.type]=sum/n;
+  }
+  if(out.acc!=null || out.temp!=null || out.press!=null){ state._lastSample=now(); ingest(out); }
+}
+function sensorsReady(){ return ['temp','press','acc'].every(t=>Object.values(state.sensorMap).some(m=>m.type===t)); }
+async function ensureSensorMap(){
+  if(sensorsReady()) return true;
+  for(const c of ['stts22h_temp','lps22df_press','lsm6dsv16x_acc']){ await sendPnPL({get_status:c}); await sleep(300); }
+  return sensorsReady();
+}
+async function connectBLE(){
+  if(!navigator.bluetooth){ toast('Web Bluetooth non supportato: usa Chrome/Edge'); return; }
+  ensureAudio(); stopDemo();
+  try{
+    setConn('Ricerca…','warn'); log('Richiesta dispositivo BLE…');
+    const device=await navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:[UUID.service] });
+    ble.device=device; state.deviceName=device.name||'SensorTile.box PRO';
+    device.addEventListener('gattserverdisconnected',()=>{ state.connected=false; state.streaming=false; if(state.mode==='ble') state.mode='idle'; setConn('Disconnesso','danger'); log('BLE disconnesso'); updateCards(); });
+    log('Connessione GATT…'); const server=await device.gatt.connect(); ble.server=server;
+    await sleep(1500); // lascia tempo all'eventuale associazione con PIN 123456
+    let services=[]; try{ services=await server.getPrimaryServices(); }catch(e){ services=[await server.getPrimaryService(UUID.service)]; }
+    const seen=[];
+    for(const s of services){
+      let chars=null;
+      for(let tent=1; tent<=5 && !chars; tent++){
+        try{ chars=await s.getCharacteristics(); }
+        catch(e){
+          if(tent<5){ log('Servizio '+s.uuid.slice(0,8)+' non ancora leggibile, tentativo '+tent+'/5. Se compare una richiesta di abbinamento, inserisci 123456.'); await sleep(4000); }
+        }
+      }
+      if(!chars){ seen.push('servizio '+s.uuid+' (non leggibile dopo 5 tentativi)'); continue; }
+      seen.push('servizio '+s.uuid+' con '+chars.length+' caratteristiche');
+      for(const ch of chars){ if(ch.uuid===UUID.pnpl) ble.pnpl=ch; if(ch.uuid===UUID.raw) ble.raw=ch; }
+    }
+    window._bleSeen='Servizi letti dalla box:\n'+(seen.join('\n')||'nessuno');
+    log('Servizi letti dalla box: '+(seen.join(' | ')||'nessuno'));
+    if(!ble.pnpl) throw new Error('Canale di comando DATALOG2 non trovato: firmware diverso da DATALOG2 oppure box non corretta.');
+    if(!ble.raw) throw new Error('Questo firmware non ha lo streaming BLE: serve FP-SNS-DATALOG2 v3.0 o successiva.');
+    state.sensorMap={}; state.sdMounted=undefined; unknownIds.clear();
+    ble.decoder=new PnPLDecoder(handlePnPL);
+    await ble.pnpl.startNotifications(); ble.pnpl.addEventListener('characteristicvaluechanged',e=>{ const dv=e.target.value; ble.decoder.push(new Uint8Array(dv.buffer, dv.byteOffset, dv.byteLength)); });
+    await ble.raw.startNotifications(); ble.raw.addEventListener('characteristicvaluechanged',handleRaw);
+    state.connected=true; state.mode='ble'; setConn('Connesso','ok'); log('Connesso a '+state.deviceName);
+    await sleep(300);
+    await sendPnPL({get_status:'all'}); await sleep(500);
+    for(const c of ['stts22h_temp','lps22df_press','lsm6dsv16x_acc','lis2du12_acc','log_controller']){ try{ await sendPnPL({get_status:c}); await sleep(250); }catch(e){} }
+    updateCards();
+    const n=Object.keys(state.sensorMap).length;
+    toast(n>=3 ? 'Connesso. Premi Avvia streaming.' : 'Connesso, ma sensori non ancora letti: riprova tra qualche secondo.');
+  }catch(e){ log('Errore: '+e.message); setConn('Errore','danger'); toast(e.message); if(window.csDiag) window.csDiag('Connessione non riuscita: '+e.message+(window._bleSeen?'\n'+window._bleSeen:'')); }
+}
+async function startStream(){
+  if(state.mode==='demo'){ toast('Ferma la demo prima di avviare il BLE'); return; }
+  if(!ble.pnpl){ toast('Prima connetti la box'); return; }
+  try{
+    setConn('Configurazione…','warn'); log('Avvio streaming DATALOG2…');
+    if(!(await ensureSensorMap())) throw new Error('Mappa sensori incompleta: riconnetti la box e riprova');
+    if(state.sdMounted===false) toast('Attenzione: la box non segnala una microSD');
+    await sendPnPL({'log_controller*stop_log':{}}); await sleep(300);
+    const cmds=[
+      {'stts22h_temp':{enable:true,odr:0}},
+      {'lps22df_press':{enable:true,odr:1}},
+      {'lsm6dsv16x_acc':{enable:true,odr:4,fs:3}},
+      {'lis2du12_acc':{enable:false}},
+      {'stts22h_temp':{st_ble_stream:{temp:{enable:true,elements:1}}}},
+      {'lps22df_press':{st_ble_stream:{press:{enable:true,elements:1}}}},
+      {'lsm6dsv16x_acc':{st_ble_stream:{acc:{enable:true,elements:1}}}},
+      {'log_controller*start_log':{interface:2}}
+    ];
+    for(const c of cmds){ await sendPnPL(c); await sleep(250); }
+    state.streaming=true; state._lastSample=0; state._startedAt=now(); setConn('Streaming','ok'); log('Streaming avviato'); updateCards();
+    // Watchdog: se dopo 8 s non arrivano campioni, guida l'utente alla causa più comune
+    setTimeout(()=>{ if(state.streaming && state.mode==='ble' && (!state._lastSample || state._lastSample<state._startedAt)){ log('Nessun campione dalla box dopo 8 s'); toast('Nessun dato: verifica microSD, firmware DATALOG2 v3.x e che nessun’altra app sia connessa'); } }, 8000);
+  }catch(e){ log('Errore avvio: '+e.message); toast(e.message); setConn('Errore','danger'); }
+}
+async function stopStream(){ try{ if(ble.pnpl) await sendPnPL({'log_controller*stop_log':{}}); }catch(e){} state.streaming=false; updateCards(); }
+function stopBLE(){ try{ if(ble.device&&ble.device.gatt.connected) ble.device.gatt.disconnect(); }catch(e){} ble={device:null,server:null,pnpl:null,raw:null,decoder:null}; if(state.mode==='ble'){ state.connected=false;state.streaming=false;state.mode='idle'; setConn('Non connesso',''); updateCards(); } }
+$('#btnConnect').onclick=connectBLE;
+$('#btnStart').onclick=startStream;
+$('#btnStop').onclick=stopStream;
+$('#btnDisconnect').onclick=()=>{ stopBLE(); toast('Disconnesso'); };
+
+/* ---------- init ---------- */
+fillSettings(); renderAlarms(); updateCards(); setConn('Non connesso','');
+if('serviceWorker' in navigator && location.protocol!=='file:'){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+document.body.addEventListener('pointerdown',ensureAudio,{once:true});
+
+  var rs=document.getElementById('runState'); if(rs) rs.textContent='· script OK';
+}catch(err){
+  var msg='Errore nell\'app: '+((err&&err.message)||err)+'\n'+(err&&err.stack?String(err.stack).split('\n').slice(0,4).join('\n'):'');
+  if(window.csDiag) window.csDiag(msg); else alert(msg);
+  var rs2=document.getElementById('runState'); if(rs2) rs2.textContent='· script interrotto';
+}
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a67b03d7af0d195e',t:'MTc5Njg5Mjc2Mg=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a67b03d7af0d195e',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
